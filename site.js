@@ -134,7 +134,7 @@ function setLang(l){
   L = LANGS.includes(l) ? l : 'es';
   document.documentElement.lang = L;
   $$('[data-i18n]').forEach(el => { const k = el.dataset.i18n; el.innerHTML = L==='es' ? el.dataset.es : (T[L][k] ?? el.dataset.es); });
-  $$('.langs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l===L));
+  $$('#langMenu [data-l]').forEach(b => { const on = b.dataset.l===L; b.setAttribute('aria-selected', on); if(on){ $('#langFlag').innerHTML = b.querySelector('.flag').innerHTML; $('#langName').textContent = b.querySelector('.ln').textContent; } });
   const cur = $('nav.main a[aria-current=page]'), tk = document.body.dataset.t;
   document.title = 'Sol y Mar' + (tk ? ' · ' + (L==='es' ? (document.querySelector(`[data-i18n="${tk}"]`)||{}).dataset?.es : T[L][tk]) : '');
   try{ localStorage.setItem('sym-lang', L); }catch(e){}
@@ -250,7 +250,19 @@ function submit(e){
   openDlg(f.dataset.kind, txt);
 }
 
-$$('.langs button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.l)));
+const lb = $('#langBtn'), lm = $('#langMenu');
+const closeLang = (focus) => { lm.hidden = true; lb.setAttribute('aria-expanded','false'); if(focus) lb.focus(); };
+const openLang = () => { lm.hidden = false; lb.setAttribute('aria-expanded','true'); (lm.querySelector('[aria-selected=true]') || lm.querySelector('button')).focus(); };
+lb.addEventListener('click', () => lm.hidden ? openLang() : closeLang());
+lm.addEventListener('click', e => { const b = e.target.closest('[data-l]'); if(!b) return; setLang(b.dataset.l); closeLang(true); });
+lm.addEventListener('keydown', e => {
+  const opts = [...lm.querySelectorAll('button')], i = opts.indexOf(document.activeElement);
+  if(e.key==='ArrowDown'){ e.preventDefault(); opts[(i+1)%opts.length].focus(); }
+  if(e.key==='ArrowUp'){ e.preventDefault(); opts[(i-1+opts.length)%opts.length].focus(); }
+  if(e.key==='Tab') closeLang();
+});
+document.addEventListener('click', e => { if(!lm.hidden && !e.target.closest('.lang')) closeLang(); });
+document.addEventListener('keydown', e => { if(e.key==='Escape' && !lm.hidden) closeLang(true); });
 const chips = $('#chips');
 if(chips){
   chips.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; F = b.dataset.f; $$('#chips button').forEach(x=>x.setAttribute('aria-pressed', x===b)); renderExp(); });
